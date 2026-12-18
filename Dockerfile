@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # build the filestash binary from source; runs on the build platform and cross compiles for the target
 FROM --platform=${BUILDPLATFORM} golang:1.27-alpine AS builder
 
@@ -35,8 +36,10 @@ LABEL maintainer="Matt Bentley <mbentley@mbentley.net>"
 # install gosu (to drop privileges)
 RUN apk add --no-cache gosu
 
-COPY --from=builder /filestash /opt/filestash/filestash.bin
-COPY entrypoint.sh /
+# --link layers don't depend on the layers below them, so they stay cached (and the push can skip them) when the base
+#   image changes
+COPY --link --from=builder /filestash /opt/filestash/filestash.bin
+COPY --link entrypoint.sh /
 
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["/opt/filestash/filestash.bin"]
